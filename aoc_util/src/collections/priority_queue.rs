@@ -98,29 +98,16 @@ where
         loop {
             let left_idx = 2 * idx + 1;
             let right_idx = left_idx + 1;
-            let left = self.values.get(left_idx);
-            let right = self.values.get(right_idx);
-            match (left, right) {
-                (Some((left_priority, _)), Some((right_priority, _)))
-                    if left_priority > right_priority =>
-                {
-                    self.values.swap(idx, left_idx);
-                    idx = left_idx;
-                    continue;
-                }
-                (Some(_), None) => {
-                    self.values.swap(idx, left_idx);
-                    idx = left_idx;
-                    continue;
-                }
-                (Some(_), Some(_)) => {
-                    self.values.swap(idx, right_idx);
-                    idx = right_idx;
-                    continue;
-                }
-                (None, Some(_)) => unreachable!(),
-                (None, None) => break,
+            let child_idx = match (self.values.get(left_idx), self.values.get(right_idx)) {
+                (Some((left, _)), Some((right, _))) if right >= left => right_idx,
+                (Some(_), _) => left_idx,
+                (None, _) => break,
+            };
+            if self.values[idx].0 >= self.values[child_idx].0 {
+                break;
             }
+            self.values.swap(idx, child_idx);
+            idx = child_idx;
         }
         ret
     }
@@ -278,5 +265,14 @@ mod tests {
             assert_eq!(queue.pop(), Some(i));
         }
         assert_eq!(queue.pop(), None);
+    }
+
+    #[test]
+    fn test_pop_keeps_higher_priority_replacement_at_root() {
+        let mut queue = PriorityQueue::from_iter([('a', 3), ('b', 1), ('c', 2)]);
+        assert_eq!(queue.pop(), Some('a'));
+        assert_eq!(queue.peek(), Some(&'c'));
+        assert_eq!(queue.pop(), Some('c'));
+        assert_eq!(queue.pop(), Some('b'));
     }
 }

@@ -34,18 +34,6 @@ impl City {
                 )
             }
         }
-        macro_rules! priority_fn {
-            () => {
-                |&Position { heat_loss, .. }| {
-                    Reverse(
-                        // Somehow adding the manhattan distance to the final tile works fine for
-                        // the example but causes my actual input to result in 685 instead of 684
-                        heat_loss, // + (self.0.len() - row_idx - 1)
-                                  // + (self.0[row_idx].len() - col_idx - 1),
-                    )
-                }
-            };
-        }
         type Coordinates = (usize, usize);
         type SeenType =
             HashMap<(Coordinates, Option<Direction>, usize), (usize, Option<Coordinates>)>;
@@ -59,7 +47,7 @@ impl City {
                 .filter(|seen| seen.0 <= position.heat_loss)
                 .is_none()
             {
-                queue.insert_with_fn(position, priority_fn!());
+                queue.insert(position, Reverse(position.heat_loss));
                 seen.insert(position.seen_key(), (position.heat_loss, from));
             }
         };
@@ -364,9 +352,6 @@ pub(super) fn run() -> io::Result<()> {
     }
     {
         println!("Year 2023 Day 17 Part 2");
-        println!("823 is too high on my input");
-        println!("According to git@github.com:PhunkyBob/adventofcode.git, the correct answer for my input is 822");
-        println!("I don't understand where the off-by-one error comes from, since my code works correctly on the examples");
         println!(
             "{}",
             part2(&mut BufReader::new(File::open("2023_17.txt")?))?
@@ -420,6 +405,14 @@ mod tests {
         let expected = 71;
         let actual = part2(&mut Cursor::new(TEST_DATA_2))?;
         assert_eq!(expected, actual);
+        Ok(())
+    }
+
+    #[test]
+    fn test_part2_cheaper_path_starts_down() -> io::Result<()> {
+        let city = "11111\n11111\n11117\n11111\n11111\n61111\n";
+        // Five steps down then four right costs 14. Going right first costs 15.
+        assert_eq!(part2(&mut Cursor::new(city))?, 14);
         Ok(())
     }
 }
